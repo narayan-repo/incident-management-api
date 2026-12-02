@@ -28,7 +28,7 @@ public class IncidentSpecifications {
 
     public static Specification<Incident> applicationNameLike(String applicationName) {
         return (root, query, cb) -> cb.like(
-                cb.lower(root.get(applicationName)),
+                cb.lower(root.get("applicationName")),
                 "%" + applicationName.toLowerCase() + "%");
     }
 
