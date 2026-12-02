@@ -1,7 +1,7 @@
 package com.incidentmanagement.app.controller;
 
-import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -50,16 +50,16 @@ public class IncidentController {
     }
 
     @GetMapping
-    public ResponseEntity<List<IncidentResponseDTO>> getAllIncidents(
+    public ResponseEntity<Page<IncidentResponseDTO>> getAllIncidents(
             @RequestParam(required = false) Status status,
             @RequestParam(required = false) Severity severity,
             @RequestParam(required = false) String title,
             @RequestParam(required = false) String application,
-            @RequestParam(required = false) String sort) {
+            Pageable pageable) {
 
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(incidentService.getAllIncidents(status, severity, title, application, sort));
+                .body(incidentService.getAllIncidents(status, severity, title, application, pageable));
     }
 
     @PutMapping("/{id}/status")
