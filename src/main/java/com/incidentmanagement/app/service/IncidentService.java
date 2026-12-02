@@ -1,10 +1,8 @@
 package com.incidentmanagement.app.service;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.stream.Collectors;
-
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
@@ -44,8 +42,8 @@ public class IncidentService {
         return IncidentMapper.mapIncidentToIncidentResponseDto(getIncidentOrElseThrow(id));
     }
 
-    public List<IncidentResponseDTO> getAllIncidents(Status status, Severity severity, String title,
-            String applicationName, String sort) {
+    public Page<IncidentResponseDTO> getAllIncidents(Status status, Severity severity, String title,
+            String applicationName, Pageable pageable) {
 
         Specification<Incident> spec = Specification.allOf();
 
@@ -61,14 +59,8 @@ public class IncidentService {
         if (applicationName != null && !applicationName.isBlank())
             spec = spec.and(IncidentSpecifications.applicationNameLike(applicationName));
 
-        Sort sorted = Sort.unsorted();
-
-        if (sort != null)
-            sorted = Sort.by(sort);
-
-        return incidentRepository.findAll(spec, sorted).stream()
-                .map(IncidentMapper::mapIncidentToIncidentResponseDto)
-                .collect(Collectors.toUnmodifiableList());
+        return incidentRepository.findAll(spec, pageable)
+                .map(IncidentMapper::mapIncidentToIncidentResponseDto);
 
     }
 
