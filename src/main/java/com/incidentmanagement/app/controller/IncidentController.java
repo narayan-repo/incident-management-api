@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.incidentmanagement.app.dto.IncidentRequestDTO;
@@ -49,10 +50,16 @@ public class IncidentController {
     }
 
     @GetMapping
-    public ResponseEntity<List<IncidentResponseDTO>> getAllIncidents() {
+    public ResponseEntity<List<IncidentResponseDTO>> getAllIncidents(
+            @RequestParam(required = false) Status status,
+            @RequestParam(required = false) Severity severity,
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String application,
+            @RequestParam(required = false) String sort) {
+
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(incidentService.getAllIncidents());
+                .body(incidentService.getAllIncidents(status, severity, title, application, sort));
     }
 
     @PutMapping("/{id}/status")
@@ -67,24 +74,6 @@ public class IncidentController {
     public ResponseEntity<Void> deleteIncidentById(@PathVariable Long id) {
         incidentService.deleteIncidentById(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/status/{status}")
-    public ResponseEntity<List<IncidentResponseDTO>> getIncidentsByStatus(@PathVariable Status status) {
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(incidentService.getIncidentsByStatus(status));
-    }
-
-    @GetMapping("/severity/{severity}")
-    public ResponseEntity<List<IncidentResponseDTO>> getIncidentsByStatus(@PathVariable Severity severity) {
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(incidentService.getIncidentsBySeverity(severity));
-    }
-
-    @GetMapping("/application/{application}")
-    public ResponseEntity<List<IncidentResponseDTO>> getIncidentsByApplicationName(@PathVariable String application) {
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(incidentService.getIncidentsByApplicationName(application));
     }
 
 }
