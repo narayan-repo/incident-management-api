@@ -1,14 +1,17 @@
 package com.incidentmanagement.app.service;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
+
+import com.incidentmanagement.app.dto.*;
+import com.incidentmanagement.app.exception.IncidentCommentNotFoundException;
+import com.incidentmanagement.app.mapper.IncidentCommentMapper;
+import com.incidentmanagement.app.model.IncidentComment;
+import com.incidentmanagement.app.repository.IncidentCommentRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-
-import com.incidentmanagement.app.dto.IncidentRequestDTO;
-import com.incidentmanagement.app.dto.IncidentResponseDTO;
-import com.incidentmanagement.app.dto.UpdateStatusDTO;
 import com.incidentmanagement.app.exception.IncidentNotFoundException;
 import com.incidentmanagement.app.model.Incident;
 import com.incidentmanagement.app.model.Severity;
@@ -18,12 +21,14 @@ import com.incidentmanagement.app.mapper.IncidentMapper;
 import com.incidentmanagement.app.specs.IncidentSpecifications;
 
 import lombok.AllArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @AllArgsConstructor
 public class IncidentService {
 
     private final IncidentRepository incidentRepository;
+    private final IncidentCommentRepository commentRepository;
 
     public IncidentResponseDTO createIncident(IncidentRequestDTO incidentRequestDTO) {
 
@@ -33,9 +38,7 @@ public class IncidentService {
         incident.setCreatedDate(LocalDateTime.now());
         incident.setUpdatedDate(LocalDateTime.now());
 
-        Incident createdIncident = incidentRepository.save(incident);
-
-        return IncidentMapper.mapIncidentToIncidentResponseDto(createdIncident);
+        return IncidentMapper.mapIncidentToIncidentResponseDto(incidentRepository.save(incident));
     }
 
     public IncidentResponseDTO getIncidentById(Long id) {
@@ -63,7 +66,7 @@ public class IncidentService {
                 .map(IncidentMapper::mapIncidentToIncidentResponseDto);
 
     }
-
+    
     public IncidentResponseDTO updateIncidentStatus(Long id, UpdateStatusDTO status) {
 
         Incident incident = getIncidentOrElseThrow(id);
@@ -74,6 +77,7 @@ public class IncidentService {
         return IncidentMapper.mapIncidentToIncidentResponseDto(incidentRepository.save(incident));
     }
 
+    @Transactional 
     public void deleteIncidentById(Long id) {
         incidentRepository.delete(getIncidentOrElseThrow(id));
     }
@@ -83,4 +87,51 @@ public class IncidentService {
                 .orElseThrow(() -> new IncidentNotFoundException("Incident with id:" + id + " not found"));
     }
 
+    public Page<IncidentCommentResponseDTO> getComments(Long id, Pageable pageable) {
+        Incident incident = getIncidentOrElseThrow(id);
+        return commentRepository.findAllByIncident(incident, pageable)
+                .map(IncidentCommentMapper::toResponseDTO);
+    }
+
+    @Transactional
+    public IncidentCommentResponseDTO addComment(Long id, IncidentCommentRequestDTO requestDto) {
+        Incident incident = getIncidentOrElseThrow(id);
+
+        IncidentComment comment = IncidentCommentMapper.toEntity(requestDto);
+
+        incident.addComment(comment);
+
+        commentRepository.flush();
+
+        return IncidentCommentMapper.toResponseDTO(comment);
+    }
+
+    @Transactional
+    public IncidentCommentResponseDTO updateComment(
+            Long incidentId,
+            Long commentId,
+            IncidentCommentRequestDTO requestDTO) {
+
+        IncidentComment comment = getCommentOrElseThrow(commentId, incidentId);
+
+        comment.setAuthor(requestDTO.getAuthor());
+        comment.setComment(requestDTO.getComment());
+        comment.setUpdatedDate(LocalDateTime.now());
+
+        return IncidentCommentMapper.toResponseDTO(comment);
+    }
+
+    @Transactional
+    public void deleteComment(Long incidentId, Long commentId) {
+        IncidentComment comment = getCommentOrElseThrow(commentId, incidentId);
+
+        commentRepository.delete(comment);
+    }
+
+    private IncidentComment getCommentOrElseThrow(Long commentId, Long incidentId) {
+        Optional<IncidentComment> comment = commentRepository.findByIdAndIncidentId(commentId, incidentId);
+        return comment.orElseThrow(
+                () -> new IncidentCommentNotFoundException("Comment #" + commentId +
+                        " on Incident #" + incidentId + " doesn't exist"));
+    }
 }

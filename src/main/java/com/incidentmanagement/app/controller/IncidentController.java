@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.incidentmanagement.app.dto.IncidentCommentRequestDTO;
+import com.incidentmanagement.app.dto.IncidentCommentResponseDTO;
 import com.incidentmanagement.app.dto.IncidentRequestDTO;
 import com.incidentmanagement.app.dto.IncidentResponseDTO;
 import com.incidentmanagement.app.dto.UpdateStatusDTO;
@@ -43,7 +45,6 @@ public class IncidentController {
     @GetMapping("/{id}")
     public ResponseEntity<IncidentResponseDTO> getIncidentById(@PathVariable Long id) {
         IncidentResponseDTO responseDTO = incidentService.getIncidentById(id);
-
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(responseDTO);
@@ -73,6 +74,48 @@ public class IncidentController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteIncidentById(@PathVariable Long id) {
         incidentService.deleteIncidentById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping ("/{id}/comments")
+    public ResponseEntity<Page<IncidentCommentResponseDTO>> getComments(
+        @PathVariable Long id,
+        Pageable pageable ){
+        
+        return ResponseEntity.status(HttpStatus.OK).body(
+                incidentService.getComments(id, pageable)
+        );
+
+    }
+
+    @PostMapping("/{id}/comments")
+    public ResponseEntity<IncidentCommentResponseDTO> addComment(
+            @PathVariable Long id,
+            @Valid @RequestBody IncidentCommentRequestDTO requestDto) {
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                incidentService.addComment(id, requestDto)
+        );
+    }
+
+    @PutMapping("/{id}/comments/{commentId}")
+    public ResponseEntity<IncidentCommentResponseDTO> updateComment(
+            @PathVariable Long id,
+            @PathVariable Long commentId,
+            @Valid @RequestBody IncidentCommentRequestDTO requestDTO ) {
+
+        return ResponseEntity.status(HttpStatus.OK).body(
+                incidentService.updateComment(id, commentId, requestDTO)
+        );
+
+    }
+
+    @DeleteMapping("/{id}/comments/{commentId}")
+    public ResponseEntity<IncidentCommentResponseDTO> deleteComment(
+            @PathVariable Long id,
+            @PathVariable Long commentId
+    ) {
+        incidentService.deleteComment(id, commentId);
         return ResponseEntity.noContent().build();
     }
 

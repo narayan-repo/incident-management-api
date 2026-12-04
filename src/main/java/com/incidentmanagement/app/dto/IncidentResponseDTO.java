@@ -1,7 +1,6 @@
 package com.incidentmanagement.app.dto;
 
 import java.time.LocalDateTime;
-
 import com.incidentmanagement.app.model.Severity;
 import com.incidentmanagement.app.model.Status;
 
