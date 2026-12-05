@@ -23,10 +23,13 @@ import com.incidentmanagement.app.incident.mapper.IncidentMapper;
 import com.incidentmanagement.app.incident.specs.IncidentSpecifications;
 
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @AllArgsConstructor
+@Slf4j
 public class IncidentService {
 
     private final IncidentRepository incidentRepository;
@@ -34,17 +37,27 @@ public class IncidentService {
 
     public IncidentResponseDTO createIncident(IncidentRequestDTO incidentRequestDTO) {
 
+        log.info("Creating incident with severity={} applicationName={}",
+                incidentRequestDTO.getTitle(),
+                incidentRequestDTO.getSeverity(),
+                incidentRequestDTO.getApplicationName());
         Incident incident = IncidentMapper.mapIncidentRequestDtoToIncident(incidentRequestDTO);
 
         incident.setStatus(Status.OPEN);
         incident.setCreatedDate(LocalDateTime.now());
         incident.setUpdatedDate(LocalDateTime.now());
 
-        return IncidentMapper.mapIncidentToIncidentResponseDto(incidentRepository.save(incident));
+        Incident savedIncident = incidentRepository.save(incident);
+
+        log.info("Incident created successfully with id={}", savedIncident.getId());
+
+        return IncidentMapper.mapIncidentToIncidentResponseDto(savedIncident);
     }
 
     public IncidentResponseDTO getIncidentById(Long id) {
-        return IncidentMapper.mapIncidentToIncidentResponseDto(getIncidentOrElseThrow(id));
+        Incident incident = getIncidentOrElseThrow(id);
+        log.info("Successfully retrieved incident #{}", id);
+        return IncidentMapper.mapIncidentToIncidentResponseDto(incident);
     }
 
     public Page<IncidentSummaryView> getAllIncidents(Status status, Severity severity, String title,
@@ -64,15 +77,22 @@ public class IncidentService {
         if (applicationName != null && !applicationName.isBlank())
             spec = spec.and(IncidentSpecifications.applicationNameLike(applicationName));
 
-        return incidentRepository.findBy(
+        Page<IncidentSummaryView> incidents = incidentRepository.findBy(
                 spec,
                 query -> query.as(IncidentSummaryView.class).page(pageable));
+
+        log.info("Retrieved {} incidents for page {}",
+                incidents.getNumberOfElements(),
+                pageable.getPageNumber());
+
+        return incidents;
 
     }
 
     public IncidentResponseDTO updateIncidentStatus(Long id, UpdateStatusDTO status) {
 
         Incident incident = getIncidentOrElseThrow(id);
+        Status previousStatus = incident.getStatus();
 
         if (status.getStatus() == incident.getStatus())
             throw new InvalidStatusStateException("Incident status is already " + status.getStatus());
@@ -96,23 +116,35 @@ public class IncidentService {
         incident.setStatus(status.getStatus());
         incident.setUpdatedDate(LocalDateTime.now());
 
-        return IncidentMapper.mapIncidentToIncidentResponseDto(incidentRepository.save(incident));
+        Incident saved = incidentRepository.save(incident);
+
+        log.info("Updated incident #{} status from {} to {}", id, previousStatus, saved.getStatus());
+
+        return IncidentMapper.mapIncidentToIncidentResponseDto(saved);
     }
 
     @Transactional
     public void deleteIncidentById(Long id) {
         incidentRepository.delete(getIncidentOrElseThrow(id));
+        log.info("Deleted incident #{}", id);
     }
 
     private Incident getIncidentOrElseThrow(Long id) {
         return incidentRepository.findById(id)
-                .orElseThrow(() -> new IncidentNotFoundException("Incident with id:" + id + " not found"));
+                .orElseThrow(() -> {
+                    log.warn("Incident #{} not found", id);
+                    return new IncidentNotFoundException("Incident with id:" + id + " not found");
+                });
     }
 
     public Page<IncidentCommentResponseDTO> getComments(Long id, Pageable pageable) {
         Incident incident = getIncidentOrElseThrow(id);
-        return commentRepository.findAllByIncident(incident, pageable)
+        Page<IncidentCommentResponseDTO> comments = commentRepository.findAllByIncident(incident, pageable)
                 .map(IncidentCommentMapper::toResponseDTO);
+        log.info("Retrieved {} comments for incident #{}",
+                comments.getNumberOfElements(),
+                id);
+        return comments;
     }
 
     @Transactional
@@ -125,6 +157,10 @@ public class IncidentService {
         comment.getIncident().setUpdatedDate(LocalDateTime.now());
 
         commentRepository.flush();
+
+        log.info("Comment created successfully with id={} for incident #{}",
+                comment.getId(),
+                id);
 
         return IncidentCommentMapper.toResponseDTO(comment);
     }
@@ -143,6 +179,8 @@ public class IncidentService {
 
         comment.getIncident().setUpdatedDate(LocalDateTime.now());
 
+        log.info("Comment #{} in incident #{} successfully updated", commentId, incidentId);
+
         return IncidentCommentMapper.toResponseDTO(comment);
     }
 
@@ -151,12 +189,16 @@ public class IncidentService {
         IncidentComment comment = getCommentOrElseThrow(commentId, incidentId);
         comment.getIncident().setUpdatedDate(LocalDateTime.now());
         commentRepository.delete(comment);
+        log.info("Deleted comment #{} in incident #{}", commentId, incidentId);
     }
 
     private IncidentComment getCommentOrElseThrow(Long commentId, Long incidentId) {
         Optional<IncidentComment> comment = commentRepository.findByIdAndIncidentId(commentId, incidentId);
         return comment.orElseThrow(
-                () -> new IncidentCommentNotFoundException("Comment #" + commentId +
-                        " on Incident #" + incidentId + " doesn't exist"));
+                () -> {
+                    log.warn("Comment #{} in incident #{} not found", commentId, incidentId);
+                    return new IncidentCommentNotFoundException("Comment #" + commentId +
+                            " on Incident #" + incidentId + " doesn't exist");
+                });
     }
 }
