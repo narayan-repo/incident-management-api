@@ -1,6 +1,7 @@
 package com.incidentmanagement.app.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.incidentmanagement.app.model.Severity;
 import com.incidentmanagement.app.model.Status;
@@ -27,5 +28,7 @@ public class IncidentResponseDTO {
     private LocalDateTime createdDate;
 
     private LocalDateTime updatedDate;
+
+    private List<IncidentCommentResponseDTO> comments;
 
 }

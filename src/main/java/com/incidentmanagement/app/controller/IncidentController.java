@@ -14,10 +14,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.incidentmanagement.app.dto.IncidentCommentRequestDTO;
+import com.incidentmanagement.app.dto.IncidentCommentResponseDTO;
 import com.incidentmanagement.app.dto.IncidentRequestDTO;
 import com.incidentmanagement.app.dto.IncidentResponseDTO;
 import com.incidentmanagement.app.dto.UpdateStatusDTO;
 import com.incidentmanagement.app.model.Status;
+import com.incidentmanagement.app.model.views.IncidentSummaryView;
 import com.incidentmanagement.app.model.Severity;
 import com.incidentmanagement.app.service.IncidentService;
 import jakarta.validation.Valid;
@@ -43,14 +46,13 @@ public class IncidentController {
     @GetMapping("/{id}")
     public ResponseEntity<IncidentResponseDTO> getIncidentById(@PathVariable Long id) {
         IncidentResponseDTO responseDTO = incidentService.getIncidentById(id);
-
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(responseDTO);
     }
 
     @GetMapping
-    public ResponseEntity<Page<IncidentResponseDTO>> getAllIncidents(
+    public ResponseEntity<Page<IncidentSummaryView>> getAllIncidents(
             @RequestParam(required = false) Status status,
             @RequestParam(required = false) Severity severity,
             @RequestParam(required = false) String title,
@@ -73,6 +75,48 @@ public class IncidentController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteIncidentById(@PathVariable Long id) {
         incidentService.deleteIncidentById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping ("/{id}/comments")
+    public ResponseEntity<Page<IncidentCommentResponseDTO>> getComments(
+        @PathVariable Long id,
+        Pageable pageable ){
+        
+        return ResponseEntity.status(HttpStatus.OK).body(
+                incidentService.getComments(id, pageable)
+        );
+
+    }
+
+    @PostMapping("/{id}/comments")
+    public ResponseEntity<IncidentCommentResponseDTO> addComment(
+            @PathVariable Long id,
+            @Valid @RequestBody IncidentCommentRequestDTO requestDto) {
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                incidentService.addComment(id, requestDto)
+        );
+    }
+
+    @PutMapping("/{id}/comments/{commentId}")
+    public ResponseEntity<IncidentCommentResponseDTO> updateComment(
+            @PathVariable Long id,
+            @PathVariable Long commentId,
+            @Valid @RequestBody IncidentCommentRequestDTO requestDTO ) {
+
+        return ResponseEntity.status(HttpStatus.OK).body(
+                incidentService.updateComment(id, commentId, requestDTO)
+        );
+
+    }
+
+    @DeleteMapping("/{id}/comments/{commentId}")
+    public ResponseEntity<Void> deleteComment(
+            @PathVariable Long id,
+            @PathVariable Long commentId
+    ) {
+        incidentService.deleteComment(id, commentId);
         return ResponseEntity.noContent().build();
     }
 
