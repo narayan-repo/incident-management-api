@@ -38,7 +38,6 @@ public class IncidentService {
     public IncidentResponseDTO createIncident(IncidentRequestDTO incidentRequestDTO) {
 
         log.info("Creating incident with severity={} applicationName={}",
-                incidentRequestDTO.getTitle(),
                 incidentRequestDTO.getSeverity(),
                 incidentRequestDTO.getApplicationName());
         Incident incident = IncidentMapper.mapIncidentRequestDtoToIncident(incidentRequestDTO);
@@ -198,7 +197,7 @@ public class IncidentService {
                 () -> {
                     log.warn("Comment #{} in incident #{} not found", commentId, incidentId);
                     return new IncidentCommentNotFoundException("Comment #" + commentId +
-                            " on Incident #" + incidentId + " doesn't exist");
+                            " in Incident #" + incidentId + " doesn't exist");
                 });
     }
 }
