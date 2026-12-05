@@ -1,4 +1,4 @@
-package com.incidentmanagement.app.controller;
+package com.incidentmanagement.app.incident.controller;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,15 +14,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.incidentmanagement.app.dto.IncidentCommentRequestDTO;
-import com.incidentmanagement.app.dto.IncidentCommentResponseDTO;
-import com.incidentmanagement.app.dto.IncidentRequestDTO;
-import com.incidentmanagement.app.dto.IncidentResponseDTO;
-import com.incidentmanagement.app.dto.UpdateStatusDTO;
-import com.incidentmanagement.app.model.Status;
-import com.incidentmanagement.app.model.views.IncidentSummaryView;
-import com.incidentmanagement.app.model.Severity;
-import com.incidentmanagement.app.service.IncidentService;
+import com.incidentmanagement.app.incident.dto.IncidentCommentRequestDTO;
+import com.incidentmanagement.app.incident.dto.IncidentCommentResponseDTO;
+import com.incidentmanagement.app.incident.dto.IncidentRequestDTO;
+import com.incidentmanagement.app.incident.dto.IncidentResponseDTO;
+import com.incidentmanagement.app.incident.dto.UpdateStatusDTO;
+import com.incidentmanagement.app.incident.model.Status;
+import com.incidentmanagement.app.incident.model.views.IncidentSummaryView;
+import com.incidentmanagement.app.incident.model.Severity;
+import com.incidentmanagement.app.incident.service.IncidentService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 

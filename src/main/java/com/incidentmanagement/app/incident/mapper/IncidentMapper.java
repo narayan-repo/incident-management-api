@@ -1,8 +1,8 @@
-package com.incidentmanagement.app.mapper;
+package com.incidentmanagement.app.incident.mapper;
 
-import com.incidentmanagement.app.dto.IncidentRequestDTO;
-import com.incidentmanagement.app.dto.IncidentResponseDTO;
-import com.incidentmanagement.app.model.Incident;
+import com.incidentmanagement.app.incident.dto.IncidentRequestDTO;
+import com.incidentmanagement.app.incident.dto.IncidentResponseDTO;
+import com.incidentmanagement.app.incident.model.Incident;
 
 public final class IncidentMapper {
 

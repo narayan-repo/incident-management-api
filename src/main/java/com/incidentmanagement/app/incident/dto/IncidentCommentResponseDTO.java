@@ -1,4 +1,4 @@
-package com.incidentmanagement.app.dto;
+package com.incidentmanagement.app.incident.dto;
 
 import java.time.LocalDateTime;
 

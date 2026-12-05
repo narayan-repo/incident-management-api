@@ -1,6 +1,6 @@
-package com.incidentmanagement.app.dto;
+package com.incidentmanagement.app.incident.dto;
 
-import com.incidentmanagement.app.model.Status;
+import com.incidentmanagement.app.incident.model.Status;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;

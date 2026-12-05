@@ -1,10 +1,10 @@
-package com.incidentmanagement.app.mapper;
+package com.incidentmanagement.app.incident.mapper;
 
 import java.time.LocalDateTime;
 
-import com.incidentmanagement.app.dto.IncidentCommentRequestDTO;
-import com.incidentmanagement.app.dto.IncidentCommentResponseDTO;
-import com.incidentmanagement.app.model.IncidentComment;
+import com.incidentmanagement.app.incident.dto.IncidentCommentRequestDTO;
+import com.incidentmanagement.app.incident.dto.IncidentCommentResponseDTO;
+import com.incidentmanagement.app.incident.model.IncidentComment;
 
 public interface IncidentCommentMapper {
 

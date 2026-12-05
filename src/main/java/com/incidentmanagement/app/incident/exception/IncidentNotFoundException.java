@@ -1,4 +1,4 @@
-package com.incidentmanagement.app.exception;
+package com.incidentmanagement.app.incident.exception;
 
 public class IncidentNotFoundException extends RuntimeException {
 

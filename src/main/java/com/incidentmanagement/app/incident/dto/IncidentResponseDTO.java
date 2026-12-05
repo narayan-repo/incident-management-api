@@ -1,10 +1,10 @@
-package com.incidentmanagement.app.dto;
+package com.incidentmanagement.app.incident.dto;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-import com.incidentmanagement.app.model.Severity;
-import com.incidentmanagement.app.model.Status;
+import com.incidentmanagement.app.incident.model.Severity;
+import com.incidentmanagement.app.incident.model.Status;
 
 import lombok.Builder;
 import lombok.Getter;

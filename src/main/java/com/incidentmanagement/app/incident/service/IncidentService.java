@@ -1,26 +1,26 @@
-package com.incidentmanagement.app.service;
+package com.incidentmanagement.app.incident.service;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-import com.incidentmanagement.app.dto.*;
-import com.incidentmanagement.app.exception.IncidentCommentNotFoundException;
-import com.incidentmanagement.app.mapper.IncidentCommentMapper;
-import com.incidentmanagement.app.model.IncidentComment;
-import com.incidentmanagement.app.repository.IncidentCommentRepository;
+import com.incidentmanagement.app.incident.dto.*;
+import com.incidentmanagement.app.incident.exception.IncidentCommentNotFoundException;
+import com.incidentmanagement.app.incident.mapper.IncidentCommentMapper;
+import com.incidentmanagement.app.incident.model.IncidentComment;
+import com.incidentmanagement.app.incident.repository.IncidentCommentRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import com.incidentmanagement.app.exception.IncidentNotFoundException;
-import com.incidentmanagement.app.exception.InvalidStatusStateException;
-import com.incidentmanagement.app.model.Incident;
-import com.incidentmanagement.app.model.Severity;
-import com.incidentmanagement.app.model.Status;
-import com.incidentmanagement.app.model.views.IncidentSummaryView;
-import com.incidentmanagement.app.repository.IncidentRepository;
-import com.incidentmanagement.app.mapper.IncidentMapper;
-import com.incidentmanagement.app.specs.IncidentSpecifications;
+import com.incidentmanagement.app.incident.exception.IncidentNotFoundException;
+import com.incidentmanagement.app.incident.exception.InvalidStatusStateException;
+import com.incidentmanagement.app.incident.model.Incident;
+import com.incidentmanagement.app.incident.model.Severity;
+import com.incidentmanagement.app.incident.model.Status;
+import com.incidentmanagement.app.incident.model.views.IncidentSummaryView;
+import com.incidentmanagement.app.incident.repository.IncidentRepository;
+import com.incidentmanagement.app.incident.mapper.IncidentMapper;
+import com.incidentmanagement.app.incident.specs.IncidentSpecifications;
 
 import lombok.AllArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;

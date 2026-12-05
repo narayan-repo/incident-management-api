@@ -1,4 +1,4 @@
-package com.incidentmanagement.app.model;
+package com.incidentmanagement.app.incident.model;
 
 public enum Severity {
     LOW,

@@ -1,10 +1,10 @@
-package com.incidentmanagement.app.specs;
+package com.incidentmanagement.app.incident.specs;
 
 import org.springframework.data.jpa.domain.Specification;
 
-import com.incidentmanagement.app.model.Incident;
-import com.incidentmanagement.app.model.Severity;
-import com.incidentmanagement.app.model.Status;
+import com.incidentmanagement.app.incident.model.Incident;
+import com.incidentmanagement.app.incident.model.Severity;
+import com.incidentmanagement.app.incident.model.Status;
 
 public class IncidentSpecifications {
 

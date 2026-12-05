@@ -1,11 +1,11 @@
-package com.incidentmanagement.app.repository;
+package com.incidentmanagement.app.incident.repository;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import com.incidentmanagement.app.model.Incident;
-import com.incidentmanagement.app.model.IncidentComment;
+import com.incidentmanagement.app.incident.model.Incident;
+import com.incidentmanagement.app.incident.model.IncidentComment;
 
 import java.util.Optional;
 

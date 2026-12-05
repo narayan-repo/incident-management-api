@@ -1,4 +1,4 @@
-package com.incidentmanagement.app.exception;
+package com.incidentmanagement.app.incident.exception;
 
 import java.time.LocalDateTime;
 import java.util.Map;
