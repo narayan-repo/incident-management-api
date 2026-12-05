@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import com.incidentmanagement.app.exception.IncidentNotFoundException;
+import com.incidentmanagement.app.exception.InvalidStatusStateException;
 import com.incidentmanagement.app.model.Incident;
 import com.incidentmanagement.app.model.Severity;
 import com.incidentmanagement.app.model.Status;
@@ -66,10 +67,29 @@ public class IncidentService {
                 .map(IncidentMapper::mapIncidentToIncidentResponseDto);
 
     }
-    
+
     public IncidentResponseDTO updateIncidentStatus(Long id, UpdateStatusDTO status) {
 
         Incident incident = getIncidentOrElseThrow(id);
+
+        if(status.getStatus() == incident.getStatus())
+            throw new InvalidStatusStateException("Incident status is already " + status.getStatus());
+
+        switch (incident.getStatus()) {
+            case OPEN:
+                if (status.getStatus() == Status.RESOLVED)
+                    throw new InvalidStatusStateException("Incident status cannot be changed from OPEN->RESOLVED");
+                break;
+            case INPROGRESS:
+                if (status.getStatus() == Status.OPEN)
+                    throw new InvalidStatusStateException("Incident status cannot be changed from INPROGRESS->OPEN");
+                break;
+            case RESOLVED:
+                throw new InvalidStatusStateException("Incident status cannot be changed from RESOLVED->"
+                        + status.getStatus());
+            default:
+
+        }
 
         incident.setStatus(status.getStatus());
         incident.setUpdatedDate(LocalDateTime.now());
@@ -77,7 +97,7 @@ public class IncidentService {
         return IncidentMapper.mapIncidentToIncidentResponseDto(incidentRepository.save(incident));
     }
 
-    @Transactional 
+    @Transactional
     public void deleteIncidentById(Long id) {
         incidentRepository.delete(getIncidentOrElseThrow(id));
     }
