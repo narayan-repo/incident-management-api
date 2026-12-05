@@ -13,5 +13,5 @@ public class IncidentCommentResponseDTO {
     private String author;
     private LocalDateTime createdDate;
     private LocalDateTime updatedDate;
-    private Long incidentId; // Just the ID, breaking the circular reference!
+    private Long incidentId;
 }

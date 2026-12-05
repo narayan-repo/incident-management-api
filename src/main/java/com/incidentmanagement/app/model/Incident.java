@@ -43,6 +43,7 @@ public class Incident {
 
     private String applicationName;
 
+    @Builder.Default
     @OneToMany(mappedBy = "incident", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private final List<IncidentComment> comments = new ArrayList<>();
 

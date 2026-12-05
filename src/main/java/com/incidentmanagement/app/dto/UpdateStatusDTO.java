@@ -10,6 +10,6 @@ import lombok.Getter;
 @Getter
 public class UpdateStatusDTO {
 
-    @NotNull
+    @NotNull(message = "Status is a required field")
     private Status status;
 }

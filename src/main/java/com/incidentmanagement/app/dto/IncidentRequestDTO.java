@@ -13,19 +13,19 @@ import lombok.Getter;
 @Getter
 public class IncidentRequestDTO {
 
-    @NotBlank
-    @Size(min = 10, max = 100)
+    @NotBlank(message = "Title is a required field")
+    @Size(min = 10, max = 100, message = "Title should be between 10 and 100 characters")
     private String title;
 
-    @NotBlank
-    @Size(min = 10, max = 1000)
+    @NotBlank(message = "Description is a required field")
+    @Size(min = 10, max = 1000, message = "Description should be between 10 and 1000 characters")
     private String description;
 
-    @NotNull
+    @NotNull(message = "Severity is a required field")
     private Severity severity;
 
-    @NotBlank
-    @Size(max = 50)
+    @NotBlank(message = "Application name is a required field")
+    @Size(max = 50, message = "Application name should be under 50 characters")
     private String applicationName;
 
 }
