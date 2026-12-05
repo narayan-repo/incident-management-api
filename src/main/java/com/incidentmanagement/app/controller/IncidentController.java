@@ -20,6 +20,7 @@ import com.incidentmanagement.app.dto.IncidentRequestDTO;
 import com.incidentmanagement.app.dto.IncidentResponseDTO;
 import com.incidentmanagement.app.dto.UpdateStatusDTO;
 import com.incidentmanagement.app.model.Status;
+import com.incidentmanagement.app.model.views.IncidentSummaryView;
 import com.incidentmanagement.app.model.Severity;
 import com.incidentmanagement.app.service.IncidentService;
 import jakarta.validation.Valid;
@@ -51,7 +52,7 @@ public class IncidentController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<IncidentResponseDTO>> getAllIncidents(
+    public ResponseEntity<Page<IncidentSummaryView>> getAllIncidents(
             @RequestParam(required = false) Status status,
             @RequestParam(required = false) Severity severity,
             @RequestParam(required = false) String title,
@@ -111,7 +112,7 @@ public class IncidentController {
     }
 
     @DeleteMapping("/{id}/comments/{commentId}")
-    public ResponseEntity<IncidentCommentResponseDTO> deleteComment(
+    public ResponseEntity<Void> deleteComment(
             @PathVariable Long id,
             @PathVariable Long commentId
     ) {

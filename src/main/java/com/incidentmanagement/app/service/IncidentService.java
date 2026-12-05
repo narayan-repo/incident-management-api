@@ -17,6 +17,7 @@ import com.incidentmanagement.app.exception.InvalidStatusStateException;
 import com.incidentmanagement.app.model.Incident;
 import com.incidentmanagement.app.model.Severity;
 import com.incidentmanagement.app.model.Status;
+import com.incidentmanagement.app.model.views.IncidentSummaryView;
 import com.incidentmanagement.app.repository.IncidentRepository;
 import com.incidentmanagement.app.mapper.IncidentMapper;
 import com.incidentmanagement.app.specs.IncidentSpecifications;
@@ -46,7 +47,7 @@ public class IncidentService {
         return IncidentMapper.mapIncidentToIncidentResponseDto(getIncidentOrElseThrow(id));
     }
 
-    public Page<IncidentResponseDTO> getAllIncidents(Status status, Severity severity, String title,
+    public Page<IncidentSummaryView> getAllIncidents(Status status, Severity severity, String title,
             String applicationName, Pageable pageable) {
 
         Specification<Incident> spec = Specification.allOf();
@@ -63,8 +64,9 @@ public class IncidentService {
         if (applicationName != null && !applicationName.isBlank())
             spec = spec.and(IncidentSpecifications.applicationNameLike(applicationName));
 
-        return incidentRepository.findAll(spec, pageable)
-                .map(IncidentMapper::mapIncidentToIncidentResponseDto);
+        return incidentRepository.findBy(
+                spec,
+                query -> query.as(IncidentSummaryView.class).page(pageable));
 
     }
 
@@ -72,7 +74,7 @@ public class IncidentService {
 
         Incident incident = getIncidentOrElseThrow(id);
 
-        if(status.getStatus() == incident.getStatus())
+        if (status.getStatus() == incident.getStatus())
             throw new InvalidStatusStateException("Incident status is already " + status.getStatus());
 
         switch (incident.getStatus()) {
@@ -120,6 +122,7 @@ public class IncidentService {
         IncidentComment comment = IncidentCommentMapper.toEntity(requestDto);
 
         incident.addComment(comment);
+        comment.getIncident().setUpdatedDate(LocalDateTime.now());
 
         commentRepository.flush();
 
@@ -138,13 +141,15 @@ public class IncidentService {
         comment.setComment(requestDTO.getComment());
         comment.setUpdatedDate(LocalDateTime.now());
 
+        comment.getIncident().setUpdatedDate(LocalDateTime.now());
+
         return IncidentCommentMapper.toResponseDTO(comment);
     }
 
     @Transactional
     public void deleteComment(Long incidentId, Long commentId) {
         IncidentComment comment = getCommentOrElseThrow(commentId, incidentId);
-
+        comment.getIncident().setUpdatedDate(LocalDateTime.now());
         commentRepository.delete(comment);
     }
 

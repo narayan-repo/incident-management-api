@@ -19,6 +19,9 @@ public final class IncidentMapper {
                 .applicationName(incident.getApplicationName())
                 .createdDate(incident.getCreatedDate())
                 .updatedDate(incident.getUpdatedDate())
+                .comments(incident.getComments().stream()
+                        .map(IncidentCommentMapper::toResponseDTO)
+                        .toList())
                 .build();
 
         return responseDTO;
