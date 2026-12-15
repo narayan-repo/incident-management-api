@@ -3,11 +3,15 @@ package com.incidentmanagement.app.incident.service;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+import com.incidentmanagement.app.audit.model.AuditAction;
+import com.incidentmanagement.app.audit.service.AuditService;
 import com.incidentmanagement.app.incident.dto.*;
 import com.incidentmanagement.app.incident.exception.IncidentCommentNotFoundException;
 import com.incidentmanagement.app.incident.mapper.IncidentCommentMapper;
 import com.incidentmanagement.app.incident.model.IncidentComment;
 import com.incidentmanagement.app.incident.repository.IncidentCommentRepository;
+
+import org.slf4j.MDC;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -34,7 +38,9 @@ public class IncidentService {
 
     private final IncidentRepository incidentRepository;
     private final IncidentCommentRepository commentRepository;
-
+    private final AuditService auditService;
+    
+    @Transactional
     public IncidentResponseDTO createIncident(IncidentRequestDTO incidentRequestDTO) {
 
         log.info("Creating incident with severity={} applicationName={}",
@@ -47,6 +53,16 @@ public class IncidentService {
         incident.setUpdatedDate(LocalDateTime.now());
 
         Incident savedIncident = incidentRepository.save(incident);
+
+        auditService.createAudit(
+                savedIncident.getId(),
+                AuditAction.INCIDENT_CREATED,
+                getCorrelationId(),
+                "Created incident '%s' in %s with severity %s and status %s".formatted(
+                        savedIncident.getDescription(),
+                        savedIncident.getApplicationName(),
+                        savedIncident.getSeverity(),
+                        savedIncident.getStatus()));
 
         log.info("Incident created successfully with id={}", savedIncident.getId());
 
@@ -88,6 +104,7 @@ public class IncidentService {
 
     }
 
+    @Transactional
     public IncidentResponseDTO updateIncidentStatus(Long id, UpdateStatusDTO status) {
 
         Incident incident = getIncidentOrElseThrow(id);
@@ -116,6 +133,14 @@ public class IncidentService {
         incident.setUpdatedDate(LocalDateTime.now());
 
         Incident saved = incidentRepository.save(incident);
+
+        auditService.createAudit(
+                saved.getId(),
+                AuditAction.STATUS_CHANGED,
+                getCorrelationId(),
+                "Incident status updated from %s to %s".formatted(
+                        previousStatus,
+                        saved.getStatus()));
 
         log.info("Updated incident #{} status from {} to {}", id, previousStatus, saved.getStatus());
 
@@ -199,5 +224,9 @@ public class IncidentService {
                     return new IncidentCommentNotFoundException("Comment #" + commentId +
                             " in Incident #" + incidentId + " doesn't exist");
                 });
+    }
+
+    private String getCorrelationId(){
+        return MDC.get("correlationId") != null ? MDC.get("correlationId").toString() : "";
     }
 }
