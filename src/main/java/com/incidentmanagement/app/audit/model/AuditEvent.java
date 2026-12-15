@@ -2,8 +2,6 @@ package com.incidentmanagement.app.audit.model;
 
 import java.time.LocalDateTime;
 
-import org.springframework.data.annotation.CreatedDate;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -43,10 +41,9 @@ public class AuditEvent {
     private String details;
 
     @Column(nullable = false, updatable = false)
-    @CreatedDate
     private LocalDateTime timestamp;
 
     @Column(length = 100)
     private String correlationId;
-    
+
 }

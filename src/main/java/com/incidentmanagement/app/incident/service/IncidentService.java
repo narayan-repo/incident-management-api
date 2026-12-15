@@ -1,6 +1,7 @@
 package com.incidentmanagement.app.incident.service;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.Optional;
 
 import com.incidentmanagement.app.audit.model.AuditAction;
@@ -39,7 +40,7 @@ public class IncidentService {
     private final IncidentRepository incidentRepository;
     private final IncidentCommentRepository commentRepository;
     private final AuditService auditService;
-    
+
     @Transactional
     public IncidentResponseDTO createIncident(IncidentRequestDTO incidentRequestDTO) {
 
@@ -58,8 +59,8 @@ public class IncidentService {
                 savedIncident.getId(),
                 AuditAction.INCIDENT_CREATED,
                 getCorrelationId(),
-                "Created incident '%s' in %s with severity %s and status %s".formatted(
-                        savedIncident.getDescription(),
+                "Incident '%s' created (application=%s, severity=%s, status=%s)".formatted(
+                        savedIncident.getTitle(),
                         savedIncident.getApplicationName(),
                         savedIncident.getSeverity(),
                         savedIncident.getStatus()));
@@ -149,7 +150,17 @@ public class IncidentService {
 
     @Transactional
     public void deleteIncidentById(Long id) {
-        incidentRepository.delete(getIncidentOrElseThrow(id));
+
+        Incident incident = getIncidentOrElseThrow(id);
+        incidentRepository.delete(incident);
+
+        auditService.createAudit(id, AuditAction.INCIDENT_DELETED, getCorrelationId(),
+                "Incident %s deleted (application=%s, severity=%s, status=%s)".formatted(
+                        incident.getTitle(),
+                        incident.getApplicationName(),
+                        incident.getSeverity(),
+                        incident.getStatus()));
+
         log.info("Deleted incident #{}", id);
     }
 
@@ -182,6 +193,14 @@ public class IncidentService {
 
         commentRepository.flush();
 
+        auditService.createAudit(
+                id,
+                AuditAction.COMMENT_ADDED,
+                getCorrelationId(),
+                "Comment #%d by %s added".formatted(
+                        comment.getId(),
+                        comment.getAuthor()));
+
         log.info("Comment created successfully with id={} for incident #{}",
                 comment.getId(),
                 id);
@@ -197,11 +216,35 @@ public class IncidentService {
 
         IncidentComment comment = getCommentOrElseThrow(commentId, incidentId);
 
+        boolean authorChanged = !Objects.equals(comment.getAuthor(), requestDTO.getAuthor());
+        boolean commentChanged = !Objects.equals(comment.getComment(), requestDTO.getComment());
+
+        if (!authorChanged && !commentChanged) {
+            return IncidentCommentMapper.toResponseDTO(comment);
+        }
+
         comment.setAuthor(requestDTO.getAuthor());
         comment.setComment(requestDTO.getComment());
         comment.setUpdatedDate(LocalDateTime.now());
 
         comment.getIncident().setUpdatedDate(LocalDateTime.now());
+
+        String details = null;
+
+        if (authorChanged && commentChanged) {
+            details = "Comment #%d updated (author changed; content changed)".formatted(
+                    commentId);
+        } else if (commentChanged) {
+            details = "Comment #%d updated (content changed)".formatted(commentId);
+        } else if (authorChanged) {
+            details = "Comment #%d updated (author changed)".formatted(commentId);
+        }
+
+        auditService.createAudit(
+                incidentId,
+                AuditAction.COMMENT_UPDATED,
+                getCorrelationId(),
+                details);
 
         log.info("Comment #{} in incident #{} successfully updated", commentId, incidentId);
 
@@ -213,6 +256,13 @@ public class IncidentService {
         IncidentComment comment = getCommentOrElseThrow(commentId, incidentId);
         comment.getIncident().setUpdatedDate(LocalDateTime.now());
         commentRepository.delete(comment);
+
+        auditService.createAudit(
+                incidentId,
+                AuditAction.COMMENT_DELETED,
+                getCorrelationId(),
+                "Comment #%d by %s deleted".formatted(commentId, comment.getAuthor()));
+
         log.info("Deleted comment #{} in incident #{}", commentId, incidentId);
     }
 
@@ -226,7 +276,7 @@ public class IncidentService {
                 });
     }
 
-    private String getCorrelationId(){
+    private String getCorrelationId() {
         return MDC.get("correlationId") != null ? MDC.get("correlationId").toString() : "";
     }
 }
