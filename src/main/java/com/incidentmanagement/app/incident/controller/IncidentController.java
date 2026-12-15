@@ -59,7 +59,7 @@ public class IncidentController {
             @RequestParam(required = false) Status status,
             @RequestParam(required = false) Severity severity,
             @RequestParam(required = false) String title,
-            @RequestParam(required = false) String application,
+            @RequestParam(required = false) String applicationName,
             Pageable pageable) {
         log.info("Request received to fetch incidents with status={} severity={} page={} size={}",
                 status,
@@ -68,7 +68,7 @@ public class IncidentController {
                 pageable.getPageSize());
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(incidentService.getAllIncidents(status, severity, title, application, pageable));
+                .body(incidentService.getAllIncidents(status, severity, title, applicationName, pageable));
     }
 
     @PutMapping("/{id}/status")
