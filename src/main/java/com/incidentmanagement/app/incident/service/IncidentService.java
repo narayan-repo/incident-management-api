@@ -4,15 +4,20 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.incidentmanagement.app.audit.model.AuditAction;
-import com.incidentmanagement.app.audit.service.AuditService;
 import com.incidentmanagement.app.incident.dto.*;
+import com.incidentmanagement.app.incident.event.IncidentCommentAddedEvent;
+import com.incidentmanagement.app.incident.event.IncidentCommentDeletedEvent;
+import com.incidentmanagement.app.incident.event.IncidentCommentUpdatedEvent;
+import com.incidentmanagement.app.incident.event.IncidentCreatedEvent;
+import com.incidentmanagement.app.incident.event.IncidentDeletedEvent;
+import com.incidentmanagement.app.incident.event.IncidentStatusUpdatedEvent;
 import com.incidentmanagement.app.incident.exception.IncidentCommentNotFoundException;
 import com.incidentmanagement.app.incident.mapper.IncidentCommentMapper;
 import com.incidentmanagement.app.incident.model.IncidentComment;
 import com.incidentmanagement.app.incident.repository.IncidentCommentRepository;
 
 import org.slf4j.MDC;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -39,7 +44,7 @@ public class IncidentService {
 
     private final IncidentRepository incidentRepository;
     private final IncidentCommentRepository commentRepository;
-    private final AuditService auditService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public IncidentResponseDTO createIncident(IncidentRequestDTO incidentRequestDTO) {
@@ -55,15 +60,13 @@ public class IncidentService {
 
         Incident savedIncident = incidentRepository.save(incident);
 
-        auditService.createAudit(
+        eventPublisher.publishEvent(new IncidentCreatedEvent(
                 savedIncident.getId(),
-                AuditAction.INCIDENT_CREATED,
-                getCorrelationId(),
-                "Incident '%s' created (application=%s, severity=%s, status=%s)".formatted(
-                        savedIncident.getTitle(),
-                        savedIncident.getApplicationName(),
-                        savedIncident.getSeverity(),
-                        savedIncident.getStatus()));
+                savedIncident.getTitle(),
+                savedIncident.getApplicationName(),
+                savedIncident.getSeverity(),
+                savedIncident.getStatus(),
+                getCorrelationId()));
 
         log.info("Incident created successfully with id={}", savedIncident.getId());
 
@@ -135,13 +138,11 @@ public class IncidentService {
 
         Incident saved = incidentRepository.save(incident);
 
-        auditService.createAudit(
-                saved.getId(),
-                AuditAction.STATUS_CHANGED,
+        eventPublisher.publishEvent(new IncidentStatusUpdatedEvent(
+                id,
                 getCorrelationId(),
-                "Incident status updated from %s to %s".formatted(
-                        previousStatus,
-                        saved.getStatus()));
+                previousStatus,
+                saved.getStatus()));
 
         log.info("Updated incident #{} status from {} to {}", id, previousStatus, saved.getStatus());
 
@@ -154,12 +155,13 @@ public class IncidentService {
         Incident incident = getIncidentOrElseThrow(id);
         incidentRepository.delete(incident);
 
-        auditService.createAudit(id, AuditAction.INCIDENT_DELETED, getCorrelationId(),
-                "Incident %s deleted (application=%s, severity=%s, status=%s)".formatted(
-                        incident.getTitle(),
-                        incident.getApplicationName(),
-                        incident.getSeverity(),
-                        incident.getStatus()));
+        eventPublisher.publishEvent(new IncidentDeletedEvent(
+                incident.getId(),
+                incident.getTitle(),
+                incident.getApplicationName(),
+                incident.getSeverity(),
+                incident.getStatus(),
+                getCorrelationId()));
 
         log.info("Deleted incident #{}", id);
     }
@@ -193,13 +195,11 @@ public class IncidentService {
 
         commentRepository.flush();
 
-        auditService.createAudit(
+        eventPublisher.publishEvent(new IncidentCommentAddedEvent(
                 id,
-                AuditAction.COMMENT_ADDED,
-                getCorrelationId(),
-                "Comment #%d by %s added".formatted(
-                        comment.getId(),
-                        comment.getAuthor()));
+                comment.getId(),
+                comment.getAuthor(),
+                getCorrelationId()));
 
         log.info("Comment created successfully with id={} for incident #{}",
                 comment.getId(),
@@ -229,22 +229,12 @@ public class IncidentService {
 
         comment.getIncident().setUpdatedDate(LocalDateTime.now());
 
-        String details = null;
-
-        if (authorChanged && commentChanged) {
-            details = "Comment #%d updated (author changed; content changed)".formatted(
-                    commentId);
-        } else if (commentChanged) {
-            details = "Comment #%d updated (content changed)".formatted(commentId);
-        } else if (authorChanged) {
-            details = "Comment #%d updated (author changed)".formatted(commentId);
-        }
-
-        auditService.createAudit(
+        eventPublisher.publishEvent(new IncidentCommentUpdatedEvent(
                 incidentId,
-                AuditAction.COMMENT_UPDATED,
-                getCorrelationId(),
-                details);
+                comment.getId(),
+                commentChanged,
+                authorChanged,
+                getCorrelationId()));
 
         log.info("Comment #{} in incident #{} successfully updated", commentId, incidentId);
 
@@ -257,11 +247,11 @@ public class IncidentService {
         comment.getIncident().setUpdatedDate(LocalDateTime.now());
         commentRepository.delete(comment);
 
-        auditService.createAudit(
+        eventPublisher.publishEvent(new IncidentCommentDeletedEvent(
                 incidentId,
-                AuditAction.COMMENT_DELETED,
-                getCorrelationId(),
-                "Comment #%d by %s deleted".formatted(commentId, comment.getAuthor()));
+                comment.getId(),
+                comment.getAuthor(),
+                getCorrelationId()));
 
         log.info("Deleted comment #{} in incident #{}", commentId, incidentId);
     }
