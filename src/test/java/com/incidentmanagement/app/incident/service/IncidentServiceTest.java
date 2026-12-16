@@ -6,10 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -24,18 +21,23 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import com.incidentmanagement.app.audit.model.AuditAction;
-import com.incidentmanagement.app.audit.service.AuditService;
 import com.incidentmanagement.app.incident.dto.IncidentCommentRequestDTO;
 import com.incidentmanagement.app.incident.dto.IncidentCommentResponseDTO;
 import com.incidentmanagement.app.incident.dto.IncidentRequestDTO;
 import com.incidentmanagement.app.incident.dto.IncidentResponseDTO;
 import com.incidentmanagement.app.incident.dto.UpdateStatusDTO;
+import com.incidentmanagement.app.incident.event.IncidentCommentAddedEvent;
+import com.incidentmanagement.app.incident.event.IncidentCommentDeletedEvent;
+import com.incidentmanagement.app.incident.event.IncidentCommentUpdatedEvent;
+import com.incidentmanagement.app.incident.event.IncidentCreatedEvent;
+import com.incidentmanagement.app.incident.event.IncidentDeletedEvent;
+import com.incidentmanagement.app.incident.event.IncidentStatusUpdatedEvent;
 import com.incidentmanagement.app.incident.exception.IncidentCommentNotFoundException;
 import com.incidentmanagement.app.incident.exception.IncidentNotFoundException;
 import com.incidentmanagement.app.incident.exception.InvalidStatusStateException;
@@ -53,7 +55,7 @@ public class IncidentServiceTest {
     private IncidentRepository incidentRepository;
 
     @Mock
-    private AuditService auditService;
+    private ApplicationEventPublisher eventPublisher;
 
     @Mock
     private IncidentCommentRepository commentRepository;
@@ -94,7 +96,7 @@ public class IncidentServiceTest {
     }
 
     @Test
-    void createIncident_setsInitialStatusDatesAndAuditEvent() {
+    void createIncident_setsInitialStatusDatesAndPublishesEvent() {
 
         IncidentRequestDTO requestDTO = IncidentRequestDTO.builder()
                 .title(mockIncident.getTitle())
@@ -122,11 +124,13 @@ public class IncidentServiceTest {
         assertNotNull(incident.getCreatedDate());
         assertNotNull(incident.getUpdatedDate());
 
-        verify(auditService, times(1)).createAudit(
-                eq(incidentId),
-                eq(AuditAction.INCIDENT_CREATED),
-                eq(""),
-                contains(mockIncident.getTitle()));
+        verify(eventPublisher).publishEvent(new IncidentCreatedEvent(
+                incidentId,
+                incident.getTitle(),
+                incident.getApplicationName(),
+                incident.getSeverity(),
+                incident.getStatus(),
+                ""));
     }
 
     @Test
@@ -162,18 +166,21 @@ public class IncidentServiceTest {
     }
 
     @Test
-    void deleteIncidentById_whenIncidentExists_deletesAndCreatesAudit() {
+    void deleteIncidentById_whenIncidentExists_deletesAndPublishesEvent() {
 
         when(incidentRepository.findById(incidentId)).thenReturn(Optional.of(mockIncident));
         incidentService.deleteIncidentById(incidentId);
 
         verify(incidentRepository).findById(incidentId);
         verify(incidentRepository).delete(mockIncident);
-        verify(auditService).createAudit(
-                eq(incidentId),
-                eq(AuditAction.INCIDENT_DELETED),
-                eq(""),
-                contains(mockIncident.getTitle()));
+
+        verify(eventPublisher).publishEvent(new IncidentDeletedEvent(
+                mockIncident.getId(),
+                mockIncident.getTitle(),
+                mockIncident.getApplicationName(),
+                mockIncident.getSeverity(),
+                mockIncident.getStatus(),
+                ""));
     }
 
     @Test
@@ -184,7 +191,7 @@ public class IncidentServiceTest {
         assertThrows(IncidentNotFoundException.class, () -> incidentService.deleteIncidentById(incidentId));
 
         verify(incidentRepository).findById(incidentId);
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
         verify(incidentRepository, never()).delete(any(Incident.class));
     }
 
@@ -200,7 +207,7 @@ public class IncidentServiceTest {
         verify(incidentRepository).findById(incidentId);
         assertEquals("Incident status cannot be changed from OPEN->RESOLVED", exception.getMessage());
         verify(incidentRepository, never()).save(any());
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
 
     }
 
@@ -218,7 +225,7 @@ public class IncidentServiceTest {
         verify(incidentRepository).findById(incidentId);
         assertEquals("Incident status cannot be changed from INPROGRESS->OPEN", exception.getMessage());
         verify(incidentRepository, never()).save(any());
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
 
     }
 
@@ -236,7 +243,7 @@ public class IncidentServiceTest {
         verify(incidentRepository).findById(incidentId);
         assertEquals("Incident status cannot be changed from RESOLVED->OPEN", exception.getMessage());
         verify(incidentRepository, never()).save(any());
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
 
     }
 
@@ -254,7 +261,7 @@ public class IncidentServiceTest {
         verify(incidentRepository).findById(incidentId);
         assertEquals("Incident status cannot be changed from RESOLVED->INPROGRESS", exception.getMessage());
         verify(incidentRepository, never()).save(any());
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
 
     }
 
@@ -271,7 +278,7 @@ public class IncidentServiceTest {
         verify(incidentRepository).findById(incidentId);
         assertEquals("Incident status is already " + Status.OPEN, exception.getMessage());
         verify(incidentRepository, never()).save(any());
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -293,12 +300,11 @@ public class IncidentServiceTest {
         assertEquals(Status.INPROGRESS, updateIncidentStatus.getStatus());
         assertTrue(updateIncidentStatus.getUpdatedDate().isAfter(oldUpdatedDate));
 
-        verify(auditService).createAudit(
-                eq(incidentId),
-                eq(AuditAction.STATUS_CHANGED),
-                eq(""),
-                eq("Incident status updated from OPEN to INPROGRESS"));
-
+        verify(eventPublisher).publishEvent(new IncidentStatusUpdatedEvent(
+                incidentId,
+                "",
+                Status.OPEN,
+                Status.INPROGRESS));
     }
 
     @Test
@@ -321,11 +327,11 @@ public class IncidentServiceTest {
         assertTrue(result.getUpdatedDate().isAfter(oldUpdatedDate));
 
         verify(incidentRepository).save(any(Incident.class));
-        verify(auditService).createAudit(
-                eq(incidentId),
-                eq(AuditAction.STATUS_CHANGED),
-                eq(""),
-                eq("Incident status updated from INPROGRESS to RESOLVED"));
+        verify(eventPublisher).publishEvent(new IncidentStatusUpdatedEvent(
+                incidentId,
+                "",
+                Status.INPROGRESS,
+                Status.RESOLVED));
 
     }
 
@@ -340,7 +346,7 @@ public class IncidentServiceTest {
         assertEquals("Incident with id:" + incidentId + " not found", ex.getMessage());
 
         verify(incidentRepository, never()).save(any(Incident.class));
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
 
     }
 
@@ -370,11 +376,11 @@ public class IncidentServiceTest {
 
         assertTrue(mockIncident.getUpdatedDate().isAfter(previous));
 
-        verify(auditService).createAudit(
-                eq(incidentId),
-                eq(AuditAction.COMMENT_ADDED),
-                eq(""),
-                contains("by test author added"));
+        verify(eventPublisher).publishEvent(new IncidentCommentAddedEvent(
+                incidentId,
+                comment.getId(),
+                comment.getAuthor(),
+                ""));
 
     }
 
@@ -389,7 +395,7 @@ public class IncidentServiceTest {
         assertThrows(IncidentNotFoundException.class,
                 () -> incidentService.addComment(incidentId, commentDto));
         verify(commentRepository, never()).flush();
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
 
     }
 
@@ -466,11 +472,12 @@ public class IncidentServiceTest {
         assertTrue(mockIncident.getUpdatedDate().isAfter(previousIncidentDate));
 
         verify(commentRepository).findByIdAndIncidentId(commentId, incidentId);
-        verify(auditService).createAudit(
-                eq(incidentId),
-                eq(AuditAction.COMMENT_UPDATED),
-                eq(""),
-                contains("(author changed; content changed)"));
+        verify(eventPublisher).publishEvent(new IncidentCommentUpdatedEvent(
+                incidentId,
+                commentId,
+                true,
+                true,
+                ""));
 
     }
 
@@ -495,11 +502,12 @@ public class IncidentServiceTest {
         assertTrue(mockIncident.getUpdatedDate().isAfter(previousIncidentDate));
 
         verify(commentRepository).findByIdAndIncidentId(commentId, incidentId);
-        verify(auditService).createAudit(
-                eq(incidentId),
-                eq(AuditAction.COMMENT_UPDATED),
-                eq(""),
-                contains("(author changed)"));
+        verify(eventPublisher).publishEvent(new IncidentCommentUpdatedEvent(
+                incidentId,
+                commentId,
+                false,
+                true,
+                ""));
 
     }
 
@@ -524,11 +532,12 @@ public class IncidentServiceTest {
         assertTrue(mockIncident.getUpdatedDate().isAfter(previousIncidentDate));
 
         verify(commentRepository).findByIdAndIncidentId(commentId, incidentId);
-        verify(auditService).createAudit(
-                eq(incidentId),
-                eq(AuditAction.COMMENT_UPDATED),
-                eq(""),
-                contains("(content changed)"));
+        verify(eventPublisher).publishEvent(new IncidentCommentUpdatedEvent(
+                incidentId,
+                commentId,
+                true,
+                false,
+                ""));
 
     }
 
@@ -554,7 +563,7 @@ public class IncidentServiceTest {
         assertEquals(mockIncident.getUpdatedDate(), previousIncidentDate);
 
         verify(commentRepository).findByIdAndIncidentId(commentId, incidentId);
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
 
     }
 
@@ -573,7 +582,7 @@ public class IncidentServiceTest {
                 () -> incidentService.updateComment(incidentId, commentId, commentDto));
 
         assertEquals("Comment #" + commentId + " in Incident #" + incidentId + " doesn't exist", ex.getMessage());
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -587,7 +596,7 @@ public class IncidentServiceTest {
                 () -> incidentService.deleteComment(incidentId, commentId));
 
         assertEquals("Comment #" + commentId + " in Incident #" + incidentId + " doesn't exist", ex.getMessage());
-        verifyNoInteractions(auditService);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -604,11 +613,11 @@ public class IncidentServiceTest {
 
         verify(commentRepository).findByIdAndIncidentId(commentId, incidentId);
         verify(commentRepository).delete(mockComment);
-        verify(auditService).createAudit(
+        verify(eventPublisher).publishEvent(new IncidentCommentDeletedEvent(
                 incidentId,
-                AuditAction.COMMENT_DELETED,
-                "",
-                "Comment #" + commentId + " by " + mockComment.getAuthor() + " deleted");
+                commentId,
+                mockComment.getAuthor(),
+                ""));
 
     }
 
